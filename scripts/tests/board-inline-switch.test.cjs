@@ -14,7 +14,7 @@ const {board,row,csv}=fixture.exports;
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const settle=async()=>{await tick();await tick();};
 const storage=(data=new Map())=>({data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)});
-const internData=()=>{const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../../internships-data.json'),'utf8'));data.jobs=data.jobs.slice(0,1);return data;};
+const internData=()=>{const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../../internships-data.json'),'utf8'));data.jobs=data.jobs.slice(0,1).map(job=>({...job,deadline:'Not stated',deadlineISO:undefined}));return data;};
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject};}
 function harness(options={}){
   const pending=[],scrolls=[],captures=[],runtimeTimers=new Map();let nextTimer=0;

@@ -55,7 +55,8 @@ test('editorial ranking is stable, never annualizes hourly/OTE/estimates and nev
  assert.deepEqual(X.defaultOrder(rows,true),[rows[3],rows[0],rows[1],rows[2],rows[4],rows[5]]);
  const explicit=X.orderFirst([{...rows[3],added:'2026-10-13'},{...rows[0],added:'2026-10-14'}],'Recently added',new Date('2026-10-14T16:00:00Z'));assert.equal(explicit[0].co,'Small');
 });
-test('appended deadline/industry fields remain backward compatible in public readers and strict identity parser',async()=>{
+test('appended deadline/industry fields remain backward compatible in public readers and strict identity parser',async t=>{
+ t.mock.timers.enable({apis:['Date'],now:new Date('2026-10-30T12:00:00Z')});
  const Discovery=require('../../netlify/functions/lib/job-discovery.cjs'),Counts=await import('../../netlify/functions/lib/public-counts.mjs');
  const original=Discovery.EXPECTED,extra=['Application Deadline','Deadline ISO','Deadline Timezone','Timing Source','Employer Industry'];
  const row=['Example','Financial Analyst','https://example.com/jobs/1','Ohio','Hybrid','$65K–85K','1','Finance','','','Active','2026-10-14','','Analyze budgets',''];

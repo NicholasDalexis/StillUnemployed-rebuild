@@ -44,7 +44,7 @@ const fixtureSource=fs.readFileSync(fixturePath,'utf8');
 const firstTest=fixtureSource.indexOf('\ntest(');assert(firstTest>0);
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const internshipData=JSON.parse(fs.readFileSync(path.join(root,'internships-data.json'),'utf8'));
-internshipData.jobs=internshipData.jobs.slice(0,1);
+internshipData.jobs=internshipData.jobs.slice(0,1).map(job=>({...job,deadline:'Not stated',deadlineISO:undefined}));
 for(const route of ['/jobs.html','/internships.html']) {
   const prefix=fixtureSource.slice(0,firstTest).replace("pathname:'/jobs.html'",'pathname:'+JSON.stringify(route));
   const fixture={exports:{}};
