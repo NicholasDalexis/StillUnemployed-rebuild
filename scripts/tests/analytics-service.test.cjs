@@ -153,3 +153,53 @@ test('LinkedIn post-slot attribution is bounded, cohort suppressed, and separate
  rows.push({...rows[0],linkSlot:'board_footer'});assert.equal(C.reduceRows(rows,30,now).marketingLinks.length,1);
  assert.doesNotMatch(JSON.stringify(C.reduceRows(rows,30,now).marketingLinks),/actor|session/);
 });
+
+test('Claude spotlight records consented guest views and only exposes reportable cohorts',async()=>{
+ const d=deps(),context={source:'claude',medium:'community_spotlight',campaign:'claude_community_spotlight'};
+ for(const bad of [{...context,medium:'other'},{...context,campaign:'private@example.invalid'}]){
+   const event=C.cleanEvent({id:'spotlight-event-123',name:'page_view',page:'board',...bad},{});assert.equal(event.source,undefined);assert.equal(event.campaign,undefined);
+ }
+ for(let i=0;i<5;i++){
+   const r=request('alice',[{name:'page_view',...context,email:'private@example.invalid'}],{consent:{analytics:true,personalization:false}});
+   delete r.headers.authorization;r.headers['x-nf-client-connection-ip']='192.0.2.'+(i+10);
+   const issued=await Anonymous.issue(r,d);r.headers.cookie=issued.cookie.split(';')[0];
+   assert.equal((await S.collect(r,d)).accepted,1);
+   assert.equal((await S.collect(r,d)).accepted,0);
+   if(i===0){const second=request('alice',[{name:'page_view',id:'spotlight-second-123',...context}],{consent:{analytics:true,personalization:false}});second.headers=r.headers;assert.equal((await S.collect(second,d)).accepted,1);}
+   if(i<4)assert.deepEqual((await S.admin({...request('owner'),httpMethod:'GET'},d)).marketingLinks,[]);
+ }
+ const report=await S.admin({...request('owner'),httpMethod:'GET'},d);
+ assert.deepEqual(report.acquisition,[{label:'claude',count:6}]);assert.deepEqual(report.campaigns,[{label:context.campaign,count:6}]);
+ assert.deepEqual(report.marketingLinks,[{label:'Claude Community Spotlight',...context,post:null,placement:null,selectionDate:null,views:6,visits:5,visitors:5,tldr:0,apply:0}]);
+ assert.doesNotMatch(JSON.stringify([...d.db.data]),/private@example/);
+});
+
+test('guest identity uses trusted published deploy context, not the build env or caller IP',async()=>{
+ const {createIdentityHandler}=await import('../../netlify/functions/analytics-identity.mjs');
+ const d=deps();
+ let configReads=0;
+ const handle=createIdentityHandler(()=>{configReads++;return d;});
+ const context={deploy:{context:'production',published:true},ip:'192.0.2.15'};
+ const req=(origin='https://stillunemployed.com',body='{"analytics":true}',cookie='')=>new Request('https://stillunemployed.com/.netlify/functions/analytics-identity',{method:'POST',headers:{origin,cookie,'x-nf-client-connection-ip':'192.0.2.99'},body});
+ for(const [request, ctx] of [[req(),undefined],[req(),{deploy:{context:'deploy-preview',published:true}}],[req(),{deploy:{context:'production',published:false}}],[req('https://other.example'),context]]){
+   const out=await handle(request,ctx);assert.deepEqual(await out.json(),{excluded:true});assert.equal(out.headers.get('set-cookie'),null);
+ }
+ assert.equal(configReads,0);assert.equal(d.db.data.size,0);
+ for(const body of ['{"analytics":false}','null','{']){
+   const out=await handle(req(undefined,body),context);assert.ok([400,403].includes(out.status));assert.equal(out.headers.get('set-cookie'),null);
+ }
+ assert.equal(d.db.data.size,0);
+ const missingIP=await handle(req(),{deploy:context.deploy});
+ assert.equal(missingIP.status,503);assert.equal(missingIP.headers.get('set-cookie'),null);
+ const out=await handle(req(),context);assert.deepEqual(await out.json(),{ready:true});
+ const cookie=out.headers.get('set-cookie');assert.match(cookie,/^__Host-su_measurement=/);assert.match(cookie,/; Secure; HttpOnly; SameSite=Strict/);
+ const retry=await handle(req(undefined,undefined,cookie.split(';')[0]),context);assert.deepEqual(await retry.json(),{ready:true});assert.equal(retry.headers.get('set-cookie'),null);
+ assert.equal(d.db.data.size,1);
+ const event={name:'page_view',source:'claude',medium:'community_spotlight',campaign:'claude_community_spotlight'};
+ const post=request('alice',[event],{consent:{analytics:true,personalization:false}});
+ delete post.headers.authorization;post.headers.cookie=cookie.split(';')[0];
+ assert.equal((await S.collect(post,d)).accepted,1);
+ assert.equal((await S.collect(post,d)).accepted,0);
+ const stored=[...d.db.data].find(([key])=>key.startsWith('suAnalyticsEvents/'))[1];
+ assert.equal(stored.source,'claude');assert.equal(stored.campaign,event.campaign);
+});

@@ -30,6 +30,9 @@ function cleanEvent(input, jobs) {
     out.campaign=input.campaign;
     if(/^\d{8}_[a-z][a-z0-9_-]{0,31}$/.test(input.post||'')&&/^(board_footer|job_[1-5]_[a-f0-9]{8,64})$/.test(input.linkSlot||'')){out.post=input.post;out.linkSlot=input.linkSlot;}
   }
+  if(input.source==='claude'&&input.medium==='community_spotlight'&&input.campaign==='claude_community_spotlight'){
+    Object.assign(out,{source:'claude',medium:'community_spotlight',campaign:'claude_community_spotlight'});
+  }
   Object.assign(out,DailyLinks.context(new URLSearchParams({utm_source:input.source||'',utm_medium:input.medium||'',utm_campaign:input.campaign||'',utm_id:input.post||'',utm_content:input.linkSlot||''})));
   if(out.campaign==='early_career_daily_jobs'&&(!out.post||!/^(board_footer|job_(?:[1-9]|10)_[a-f0-9]{8,64})$/.test(out.linkSlot||''))){delete out.post;delete out.linkSlot;}
   if(DailyLinks.validDate(input.selectionDate)&&/^20\d{2}/.test(input.selectionDate)&&input.selectionKind==='jobs'){out.selectionDate=input.selectionDate;out.selectionKind='jobs';if(Number.isInteger(input.selectionRank)&&input.selectionRank>=1&&input.selectionRank<=4)out.selectionRank=input.selectionRank;}
@@ -64,8 +67,11 @@ function reduceRows(rows, days=30, now=Date.now()) {
     if(e.name==='auth_signup')signups.add(e.actor);
     if(e.name==='auth_login'){logins.add(e.actor+':'+e.id);loginUsers.add(e.actor);}
     if(e.name==='page_view')for(const [map,key] of [[acquisition,e.source||'unattributed'],[campaigns,e.campaign]]){if(!key)continue;map[key]||={count:0,actors:new Set()};map[key].count++;map[key].actors.add(e.actor);}
-    if(e.source&&e.campaign&&(e.post||e.selectionDate)&&e.linkSlot&&['page_view','tldr_open','apply_click'].includes(e.name)){
-      const key=[e.source,e.campaign,e.post||e.selectionDate,e.linkSlot].join(':'),g=marketingLinks[key]||={label:(e.post||e.selectionDate)+' / '+e.linkSlot,...(e.campaign==='early_career_daily_jobs'?{}:{source:e.source,campaign:e.campaign,medium:e.medium||null,post:e.post||null,placement:e.linkSlot,selectionDate:e.selectionDate||null}),actors:new Set(),sessions:new Set(),landings:new Set(),views:0,tldr:0,apply:0};
+    const spotlight=e.source==='claude'&&e.medium==='community_spotlight'&&e.campaign==='claude_community_spotlight';
+    if((spotlight||(e.source&&e.campaign&&(e.post||e.selectionDate)&&e.linkSlot))&&['page_view','tldr_open','apply_click'].includes(e.name)){
+      const key=spotlight?'claude:community_spotlight':[e.source,e.campaign,e.post||e.selectionDate,e.linkSlot].join(':');
+      const label=spotlight?'Claude Community Spotlight':(e.post||e.selectionDate)+' / '+e.linkSlot;
+      const g=marketingLinks[key]||={label,...(e.campaign==='early_career_daily_jobs'?{}:{source:e.source,campaign:e.campaign,medium:e.medium||null,post:e.post||null,placement:e.linkSlot||null,selectionDate:e.selectionDate||null}),actors:new Set(),sessions:new Set(),landings:new Set(),views:0,tldr:0,apply:0};
       g.actors.add(e.actor);if(e.name==='page_view'){g.views++;g.sessions.add(e.actor+':'+e.session);g.landings.add(e.actor);}else g[e.name==='tldr_open'?'tldr':'apply']++;
     }
     if(e.selectionDate&&['daily_entry_click','daily_selection_view','tldr_open','apply_click'].includes(e.name)){
@@ -100,7 +106,7 @@ function reduceRows(rows, days=30, now=Date.now()) {
   // a withheld small dislike/like group by subtraction. Counts are vote events.
   const votes={up:dimension(themeVotes.up),down:dimension(themeVotes.down)};
   const safeGroups=map=>Object.values(map).filter(g=>g.actors.size>=5).map(({actors,...g})=>g);
-  const links=Object.values(marketingLinks).filter(g=>g.actors.size>=5).map(({actors,sessions,landings,...g})=>({...g,visitors:landings.size,visits:sessions.size}));
+  const links=Object.values(marketingLinks).filter(g=>g.source==='claude'?g.landings.size>=5:g.actors.size>=5).map(({actors,sessions,landings,...g})=>({...g,visitors:landings.size,visits:sessions.size}));
   return {windowDays:days,generatedAt:new Date(now).toISOString(),tracking:'consent-only',totals:{events:events,visits:visits.size,visitors:visitors.size,signups:signups.size,logins:logins.size,login_users:loginUsers.size,job_opens:counts.job_open||0,saves:counts.job_save||0,apply_clicks:counts.apply_click||0,reported_applied:counts.application_reported||0,tracker_users:tracker.size},acquisition:dimension(acquisition),campaigns:dimension(campaigns),marketingLinks:links,dailyCollections:safeGroups(dailyCollections),advice:safeGroups(advice),jobFunnels:safeGroups(jobFunnels).sort((a,b)=>b.apply-a.apply),daily:Object.values(daily).sort((a,b)=>a.date.localeCompare(b.date)),fields:dimension(fields),roles:dimension(roles),themes:dimension(themes),themeVotes:votes,jobs:dimension(jobs),companies:dimension(companies),pageTiming:Object.entries(pageTiming).filter(([,v])=>v.actors.size>=5).map(([label,v])=>({label,count:v.count,meanActiveSeconds:Math.round(v.seconds/v.sessions.size)})),events:Object.entries(counts).map(([label,count])=>({label,count})),timing:{returned,unknown,capped,meanAwaySeconds:returned?Math.round(seconds/returned):null},privacy:{rawRetentionDays:90,aggregateRetentionDays:400,minimumCohort:5},questions:[]};
 }
 module.exports={EVENTS,hash,jobId,catalog,cleanEvent,authorizeOrigin,reduceRows};

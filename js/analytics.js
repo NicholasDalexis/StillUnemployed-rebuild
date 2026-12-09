@@ -8,7 +8,10 @@
   function sourceContext(){
     if(acquisition)return acquisition;
     var out={source:'direct'},p=new URLSearchParams(location.search||''),source=p.get('utm_source');
-    if(['linkedin','instagram','threads','jobhuntrecipe'].indexOf(source)>=0){out.source=source;var campaign=p.get('utm_campaign');if(/^(su_daily_jobs|su_internship_friday)_\d{8}$/.test(campaign||''))out.campaign=campaign;
+    if(source==='claude'&&p.get('utm_medium')==='community_spotlight'&&p.get('utm_campaign')==='claude_community_spotlight'){
+      out={source:'claude',medium:'community_spotlight',campaign:'claude_community_spotlight'};
+    }
+    else if(['linkedin','instagram','threads','jobhuntrecipe'].indexOf(source)>=0){out.source=source;var campaign=p.get('utm_campaign');if(/^(su_daily_jobs|su_internship_friday)_\d{8}$/.test(campaign||''))out.campaign=campaign;
       if(source==='linkedin'&&campaign==='early_career_daily_jobs'){out.campaign=campaign;var post=p.get('utm_id'),slot=p.get('utm_content');if(/^\d{8}_[a-z][a-z0-9_-]{0,31}$/.test(post||'')&&/^(board_footer|job_[1-5]_[a-f0-9]{8,64})$/.test(slot||'')){out.post=post;out.linkSlot=slot;}}
     }
     else {try{var host=new URL(document.referrer||'').hostname;if(/(^|\.)linkedin\.com$/.test(host))out.source='linkedin';else if(/(^|\.)instagram\.com$/.test(host))out.source='instagram';else if(host&&!/^(www\.)?stillunemployed\.com$/.test(host))out.source='referral';}catch(_){}}

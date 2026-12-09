@@ -161,3 +161,18 @@ test('LinkedIn post and slot survive same-session navigation without retaining a
  const next=harness(local,session);next.start();await next.api.flush();assert.equal(JSON.parse(next.requests[0].options.body).events[0].post,event.post);
  const bad=harness(local,storage(),[],false,'stillunemployed.com','?utm_source=linkedin&utm_campaign=early_career_daily_jobs&utm_id=private@example.invalid&utm_content=job_1_private');bad.start();await bad.api.flush();const clean=JSON.parse(bad.requests[0].options.body).events[0];assert.equal(clean.post,undefined);assert.equal(clean.linkSlot,undefined);
 });
+
+test('Claude spotlight tag is bounded, consent-only and survives same-tab navigation',async()=>{
+ const query='?utm_source=claude&utm_medium=community_spotlight&utm_campaign=claude_community_spotlight&email=secret';
+ const local=storage(),session=storage(),h=harness(local,session,[],false,'stillunemployed.com',query);
+ h.start();await h.api.flush();assert.equal(h.identityRequests.length,0);assert.equal(h.requests.length,0);assert.deepEqual(session.values,{});
+ local.setItem('su_consent_v3','granted');h.consent();await h.api.flush();
+ const view=JSON.parse(h.requests[0].options.body).events[0];
+ assert.equal(view.name,'page_view');assert.equal(view.source,'claude');assert.equal(view.medium,'community_spotlight');assert.equal(view.campaign,'claude_community_spotlight');assert.doesNotMatch(JSON.stringify(view),/secret|email/);
+ const next=harness(local,session);next.start();await next.api.flush();assert.equal(JSON.parse(next.requests[0].options.body).events[0].source,'claude');
+ for(const bad of [query.replace('community_spotlight&','other&'),query.replace('utm_medium=community_spotlight','utm_medium=other')]){
+   const rejected=harness(local,storage(),[],false,'stillunemployed.com',bad);rejected.start();await rejected.api.flush();
+   const view=JSON.parse(rejected.requests[0].options.body).events[0];assert.equal(view.source,'direct');assert.equal(view.campaign,undefined);
+ }
+ const gpc=harness(local,storage(),[],true,'stillunemployed.com',query);gpc.start();await gpc.api.flush();assert.equal(gpc.identityRequests.length,0);assert.equal(gpc.requests.length,0);
+});
