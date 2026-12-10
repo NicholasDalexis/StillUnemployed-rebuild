@@ -1,13 +1,13 @@
 {
   "version": "2.7.7.70",
   "status": "local-reviewed",
-  "reviewedAt": "2026-12-10T05:37:24.918Z",
+  "reviewedAt": "2026-12-10T05:52:55.920Z",
   "reviewer": "Codex",
-  "sourceDigest": "7921229d0c3833ba693ece387b17bdce35e715cf1b7082409d4fb5d98b16059b",
+  "sourceDigest": "756d19f29013f0ab8147a322624e279cd38926d38b4202b9e0dab566c5140b76",
   "sourceFileCount": 228,
   "privacyChanged": false,
   "termsChanged": false,
-  "scope": "Reviewed current privacy and terms. Restores existing consent-only signed-out usage measurement by packaging the same already configured Firebase Admin modules. No changes to privacy/terms wording, origin, consent/GPC behavior, collected data, cookie contract, retention, provider, or reporting threshold. Product review only; not legal clearance.",
+  "scope": "Reviewed current privacy and terms. Restores existing consent-only signed-out usage measurement by packaging only the configured Firebase app and Firestore modules in the identity endpoint. Preview exclusion, consent/GPC behavior, cookie/rate contracts, collected data, origin policy, provider, retention and reporting threshold unchanged. Product review only; not legal clearance.",
   "predecessor": "docs/privacy-reviews/2.7.7.69-pre-identity-bundle.json",
   "author": "Codex",
   "platform_signature": "-Codex"

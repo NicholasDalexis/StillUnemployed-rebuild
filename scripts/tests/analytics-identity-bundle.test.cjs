@@ -11,17 +11,25 @@ test('Netlify v2 identity keeps Firebase SDK imports visible to dependency traci
   // V2 packaging omitted SDK subpaths loaded indirectly via the v1 CJS fallback.
   // Guard the v2 entrypoint without coupling builds to a private Netlify packager version.
   const src=readFileSync(join(root,'netlify/functions/analytics-identity.mjs'),'utf8');
-  for(const module of ['app','auth','firestore']){
-    assert.match(src,new RegExp("^import \\* as "+module+" from ['\"]firebase-admin/"+module+"['\"];","m"));
-  }
-  assert.match(src,/Service\.dependencies\(process\.env,\s*\{app,\s*auth,\s*firestore\}\)/);
+  assert.match(src,/import\('firebase-admin\/app'\)/);
+  assert.match(src,/import\('firebase-admin\/firestore'\)/);
+  assert.doesNotMatch(src,/firebase-admin\/auth|analytics-service/);
+  assert.match(src,/await dependencies\(\)/);
 });
 
 test('production-shaped v2 identity initializes the real SDK but denies unconsented collection',()=>{
   const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048,privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
-  const {status,error}=spawnSync(process.execPath,['--input-type=module','-e',`
+  const {status,error}=spawnSync(process.execPath,['--no-experimental-require-module','--input-type=module','-e',`
     import assert from 'node:assert/strict';
     import identity from './netlify/functions/analytics-identity.mjs';
+    assert.equal(process.features.require_module,false);
+    const preview=await identity(new Request('https://deploy-preview-35--stillunemployed.netlify.app/.netlify/functions/analytics-identity',{
+      method:'POST',headers:{Origin:'https://deploy-preview-35--stillunemployed.netlify.app','Content-Type':'application/json'},
+      body:JSON.stringify({analytics:true})
+    }),{deploy:{context:'deploy-preview',published:false}});
+    assert.equal(preview.status,200);
+    assert.deepEqual(await preview.json(),{excluded:true});
+    assert.equal(preview.headers.has('Set-Cookie'),false);
     const response=await identity(new Request('https://stillunemployed.com/.netlify/functions/analytics-identity',{
       method:'POST',headers:{Origin:'https://stillunemployed.com','Content-Type':'application/json'},
       body:JSON.stringify({analytics:false})

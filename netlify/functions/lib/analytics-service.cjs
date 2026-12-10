@@ -15,10 +15,10 @@ async function liveCatalog(){
 }
 function error(status,message){return Object.assign(new Error(message),{status});}
 function nextSignalExpiry(jobs,fallback){const dates=Object.values(jobs||{}).map(job=>job.at+90*DAY).filter(Number.isFinite);return new Date(dates.length?Math.min(...dates):fallback);}
-function dependencies(env=process.env, sdk=null) {
+function dependencies(env=process.env) {
   if(!env.SU_ANALYTICS_ENABLED || env.SU_ANALYTICS_ENABLED!=='true' || !env.SU_FIREBASE_SERVICE_ACCOUNT || !env.SU_ANALYTICS_SECRET)throw error(503,'Analytics is not configured');
-  const {initializeApp,getApps,cert}=sdk?.app||require('firebase-admin/app');
-  const {getAuth}=sdk?.auth||require('firebase-admin/auth');const {getFirestore}=sdk?.firestore||require('firebase-admin/firestore');
+  const {initializeApp,getApps,cert}=require('firebase-admin/app');
+  const {getAuth}=require('firebase-admin/auth');const {getFirestore}=require('firebase-admin/firestore');
   let credential;try{credential=JSON.parse(env.SU_FIREBASE_SERVICE_ACCOUNT);}catch{throw error(503,'Analytics is not configured');}
   if(credential.project_id!=='stillunemployed-17de9')throw error(503,'Analytics project mismatch');
   const app=getApps().find(a=>a.name==='su-analytics')||initializeApp({credential:cert(credential)},'su-analytics');

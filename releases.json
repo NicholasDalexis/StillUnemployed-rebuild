@@ -7,7 +7,7 @@
       "date": "2026-12-10",
       "title": "Small improvements",
       "changes": [
-        "Include Firebase SDK dependencies in the Netlify v2 signed-out measurement function and guard dependency initialization in the build."
+        "Restore signed-out measurement by tracing only the Firebase app and Firestore dependencies; keep excluded deploys outside initialization and verify the runtime mode in the release build."
       ]
     },
     {
@@ -1723,7 +1723,7 @@
   ],
   "sourceFingerprint": {
     "algorithm": "sha256-public-source-v1",
-    "digest": "7921229d0c3833ba693ece387b17bdce35e715cf1b7082409d4fb5d98b16059b",
+    "digest": "756d19f29013f0ab8147a322624e279cd38926d38b4202b9e0dab566c5140b76",
     "fileCount": 228
   }
 }

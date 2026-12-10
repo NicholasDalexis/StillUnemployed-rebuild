@@ -1,11 +1,29 @@
-import * as app from 'firebase-admin/app';
-import * as auth from 'firebase-admin/auth';
-import * as firestore from 'firebase-admin/firestore';
-import Service from './lib/analytics-service.cjs';
 import Core from './lib/analytics-core.cjs';
 import Identity from './lib/analytics-identity.cjs';
 
-export function createIdentityHandler(dependencies = () => Service.dependencies(process.env, {app, auth, firestore})) {
+async function identityDependencies(env = process.env) {
+  const unavailable = (message) => Object.assign(new Error(message), {status:503});
+  if (env.SU_ANALYTICS_ENABLED !== 'true' || !env.SU_FIREBASE_SERVICE_ACCOUNT || !env.SU_ANALYTICS_SECRET) {
+    throw unavailable('Analytics is not configured');
+  }
+  let credential;
+  try { credential = JSON.parse(env.SU_FIREBASE_SERVICE_ACCOUNT); } catch {
+    throw unavailable('Analytics is not configured');
+  }
+  if (credential?.project_id !== 'stillunemployed-17de9') throw unavailable('Analytics project mismatch');
+  // Literal lazy imports are visible to Netlify's dependency tracer. The
+  // signed-out endpoint only needs Firestore; do not pull Auth and its JWT
+  // dependencies into its runtime, or initialize the SDK on excluded deploys.
+  const [{initializeApp, getApps, cert}, {getFirestore}] = await Promise.all([
+    import('firebase-admin/app'),
+    import('firebase-admin/firestore'),
+  ]);
+  const app = getApps().find(candidate => candidate.name === 'su-analytics') ||
+    initializeApp({credential:cert(credential)}, 'su-analytics');
+  return {db:getFirestore(app), env, now:()=>Date.now()};
+}
+
+export function createIdentityHandler(dependencies = identityDependencies) {
   return async (request, context) => {
     const headers = new Headers({'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin, Cookie'});
     const reply = (status, body) => new Response(JSON.stringify(body), {status, headers});
@@ -16,7 +34,7 @@ export function createIdentityHandler(dependencies = () => Service.dependencies(
     if (context?.deploy?.context !== 'production' || context.deploy.published !== true ||
         !/^https:\/\/(www\.)?stillunemployed\.com$/.test(origin)) return reply(200, {excluded:true});
     try {
-      const d = dependencies();
+      const d = await dependencies();
       const adapted = {httpMethod:request.method, headers:Object.fromEntries(request.headers)};
       // Only trust the platform-supplied connection information, not caller headers.
       delete adapted.headers['x-nf-client-connection-ip'];
