@@ -1,7 +1,15 @@
 {
   "schemaVersion": 1,
-  "currentVersion": "2.7.7.69",
+  "currentVersion": "2.7.7.70",
   "releases": [
+    {
+      "version": "2.7.7.70",
+      "date": "2026-12-10",
+      "title": "Small improvements",
+      "changes": [
+        "Restore signed-out measurement by tracing only the Firebase app and Firestore dependencies; keep excluded deploys outside initialization and verify the runtime mode in the release build."
+      ]
+    },
     {
       "version": "2.7.7.69",
       "date": "2026-12-09",
@@ -1715,7 +1723,7 @@
   ],
   "sourceFingerprint": {
     "algorithm": "sha256-public-source-v1",
-    "digest": "3e9f9c103918fd2fe9b70c2a5b7ab839c639decab3b5891205259adea8b49482",
+    "digest": "756d19f29013f0ab8147a322624e279cd38926d38b4202b9e0dab566c5140b76",
     "fileCount": 228
   }
 }
