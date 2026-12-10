@@ -1,8 +1,11 @@
+import * as app from 'firebase-admin/app';
+import * as auth from 'firebase-admin/auth';
+import * as firestore from 'firebase-admin/firestore';
 import Service from './lib/analytics-service.cjs';
 import Core from './lib/analytics-core.cjs';
 import Identity from './lib/analytics-identity.cjs';
 
-export function createIdentityHandler(dependencies = Service.dependencies) {
+export function createIdentityHandler(dependencies = () => Service.dependencies(process.env, {app, auth, firestore})) {
   return async (request, context) => {
     const headers = new Headers({'Content-Type':'application/json','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin, Cookie'});
     const reply = (status, body) => new Response(JSON.stringify(body), {status, headers});

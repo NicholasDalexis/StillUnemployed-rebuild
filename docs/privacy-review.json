@@ -1,14 +1,14 @@
 {
-  "version": "2.7.7.69",
+  "version": "2.7.7.70",
   "status": "local-reviewed",
-  "reviewedAt": "2026-12-09T21:16:23.537Z",
+  "reviewedAt": "2026-12-10T05:37:24.918Z",
   "reviewer": "Codex",
-  "sourceDigest": "3e9f9c103918fd2fe9b70c2a5b7ab839c639decab3b5891205259adea8b49482",
+  "sourceDigest": "7921229d0c3833ba693ece387b17bdce35e715cf1b7082409d4fb5d98b16059b",
   "sourceFileCount": 228,
   "privacyChanged": false,
   "termsChanged": false,
-  "scope": "Reviewed current privacy and terms against the change. Restores documented consent-only signed-out first-party measurement on the published deploy and adds one bounded referral tag to existing private reporting. No policy wording, capture without opt-in, GPC behavior, privacy threshold, provider, identifier format, collection category, retention policy, or forwarding of tags to employers changes. Product review only; not legal clearance.",
-  "predecessor": "docs/privacy-reviews/2.7.7.68-pre-referral-measurement.json",
+  "scope": "Reviewed current privacy and terms. Restores existing consent-only signed-out usage measurement by packaging the same already configured Firebase Admin modules. No changes to privacy/terms wording, origin, consent/GPC behavior, collected data, cookie contract, retention, provider, or reporting threshold. Product review only; not legal clearance.",
+  "predecessor": "docs/privacy-reviews/2.7.7.69-pre-identity-bundle.json",
   "author": "Codex",
   "platform_signature": "-Codex"
 }
